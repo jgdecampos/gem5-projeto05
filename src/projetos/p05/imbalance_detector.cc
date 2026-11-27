@@ -182,7 +182,7 @@ ImbalanceDetector::closeInterval(bool partial)
     // CV do intervalo (se min_active núcleos têm instruções)
     unsigned n_ativos = 0;
     for (unsigned i = 0; i < cores.size(); i++) {
-        if (stats.insts[i].value() > 0) n_ativos++;
+        if (cores[i].instsInInterval > 0) n_ativos++;
     }
     if (n_ativos >= minActive) {
         double cv_intervalo = resume(ipc).cv;
@@ -270,13 +270,17 @@ ImbalanceDetector::DetectorStats::preDumpStats()
 {
     statistics::Group::preDumpStats();
 
+    if (curTick() > det->intervalStart) {
+        det->closeInterval(true);
+    }
+
     unsigned n = det->cpus.size();
 
     // occupancy, ipcEff e ipcActive por núcleo
     Tick ticks_roi = curTick() - det->roiStart;
     for (unsigned i = 0; i < n; i++) {
         double oticks = ticks_roi / det->cpus[i]->clockPeriod();
-        occupancy[i] = (oticks > 0) ? (double)activeTicks[i].value() / oticks : 0;
+        occupancy[i] = (ticks_roi > 0) ? (double)activeTicks[i].value() / ticks_roi : 0;
         ipcEff[i] = (oticks > 0) ? (double)insts[i].value() / oticks : 0;
         double aticks_ciclos = activeTicks[i].value() / det->cpus[i]->clockPeriod();
         ipcActive[i] = (aticks_ciclos > 0) ? (double)insts[i].value() / aticks_ciclos : 0;
