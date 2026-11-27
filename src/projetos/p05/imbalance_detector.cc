@@ -225,7 +225,7 @@ ImbalanceDetector::writeSeriesRow(unsigned core, bool partial,
 ImbalanceDetector::DetectorStats::DetectorStats(ImbalanceDetector *parent,
                                                 unsigned n)
     : statistics::Group(parent),
-      parent(parent),
+      det(parent),
       ADD_STAT(insts, statistics::units::Count::get(), "Instrucoes completadas na regiao, por nucleo"),
       ADD_STAT(activeTicks, statistics::units::Tick::get(), "Ticks com a CPU acordada na regiao, por nucleo"),
       ADD_STAT(activeSamples, statistics::units::Count::get(), "Amostras instantaneas em que o contexto estava ativo"),
@@ -270,15 +270,15 @@ ImbalanceDetector::DetectorStats::preDumpStats()
 {
     statistics::Group::preDumpStats();
 
-    unsigned n = parent->cpus.size();
+    unsigned n = det->cpus.size();
 
     // occupancy, ipcEff e ipcActive por núcleo
-    Tick ticks_roi = curTick() - parent->roiStart;
+    Tick ticks_roi = curTick() - det->roiStart;
     for (unsigned i = 0; i < n; i++) {
-        double oticks = ticks_roi / parent->cpus[i]->clockPeriod();
+        double oticks = ticks_roi / det->cpus[i]->clockPeriod();
         occupancy[i] = (oticks > 0) ? (double)activeTicks[i].value() / oticks : 0;
         ipcEff[i] = (oticks > 0) ? (double)insts[i].value() / oticks : 0;
-        double aticks_ciclos = activeTicks[i].value() / parent->cpus[i]->clockPeriod();
+        double aticks_ciclos = activeTicks[i].value() / det->cpus[i]->clockPeriod();
         ipcActive[i] = (aticks_ciclos > 0) ? (double)insts[i].value() / aticks_ciclos : 0;
     }
 

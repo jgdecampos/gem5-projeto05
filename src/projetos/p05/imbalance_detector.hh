@@ -67,8 +67,8 @@ class ImbalanceDetector : public SimObject
 
     struct DetectorStats : public statistics::Group
     {
-        ImbalanceDetector *parent;
-        DetectorStats(ImbalanceDetector *parent, unsigned n);
+        ImbalanceDetector *det;
+        DetectorStats(ImbalanceDetector *det, unsigned n);
         void preDumpStats() override;
 
         statistics::Vector insts;

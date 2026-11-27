@@ -33,4 +33,4 @@ system.detector = ImbalanceDetector(cpus=system.cpu, period="10us")
 root = Root(full_system=False, system=system)
 m5.instantiate()
 
-m5.simulate(1000)
+m5.simulate(50_000_000)
