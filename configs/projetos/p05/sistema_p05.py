@@ -4,10 +4,43 @@ import argparse
 import m5
 from m5.objects import *
 
-# Adiciona o diretório src ao path para encontrar o ImbalanceDetector
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__),
-                                                '../../../src')))
-from projetos.p05.ImbalanceDetector import ImbalanceDetector
+class L1Cache(Cache):
+    assoc = 8
+    tag_latency = 2
+    data_latency = 2
+    response_latency = 2
+    mshrs = 4
+    tgts_per_mshr = 20
+
+    def connectBus(self, bus):
+        self.mem_side = bus.cpu_side_ports
+
+class L1ICache(L1Cache):
+    size = "32kB"
+
+    def connectCPU(self, cpu):
+        self.cpu_side = cpu.icache_port
+
+class L1DCache(L1Cache):
+    size = "32kB"
+
+    def connectCPU(self, cpu):
+        self.cpu_side = cpu.dcache_port
+
+class L2Cache(Cache):
+    size = "256kB"
+    assoc = 8
+    tag_latency = 20
+    data_latency = 20
+    response_latency = 20
+    mshrs = 20
+    tgts_per_mshr = 12
+
+    def connectCPUSideBus(self, bus):
+        self.cpu_side = bus.mem_side_ports
+
+    def connectMemSideBus(self, bus):
+        self.mem_side = bus.cpu_side_ports
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--cores", type=int, default=4)
@@ -80,6 +113,7 @@ if not args.no_detector:
         series_file=args.series)
 
 # Processo de workload
+system.workload = SEWorkload.init_compatible(args.cmd[0])
 process = Process()
 process.cmd = args.cmd
 for cpu in system.cpu:

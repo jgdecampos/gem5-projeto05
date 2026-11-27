@@ -7,6 +7,7 @@
 #endif
 #ifdef BARREIRA_ATIVA
 #include "barreira_ativa.h" /* variante W3 */
+static barreira_ativa_t barreira_ativa;
 #endif
 
 enum modo { UNIFORME, DESBALANCEADO, CORRIGIDO };
@@ -19,7 +20,6 @@ typedef struct {
 } arg_t;
 
 static pthread_barrier_t barreira_pthread;
-static barreira_ativa_t barreira_ativa;
 
 /* Executa c unidades de trabalho "umido" (soma simples) e retorna resultado. */
 static double custo_linha(long i, long c) {
