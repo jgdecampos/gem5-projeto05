@@ -28,7 +28,7 @@ Resumo resume(const std::vector<double> &x)
         if (v < r.min) r.min = v;
     }
 
-    // Desvio padrão POPULACIONAL (divisor P, não P-1)
+    // Desvio padrão populacional (divisor P, não P-1)
     double var = 0;
     for (double v : x) var += (v - r.media) * (v - r.media);
     var /= r.n;
@@ -146,6 +146,8 @@ ImbalanceDetector::closeInterval(bool partial)
 
     // Fecha o trecho acordado em andamento (contagem de ticks ativos)
     std::vector<double> ipc(cores.size());
+    unsigned n_ativos = 0;
+
     for (unsigned i = 0; i < cores.size(); i++) {
         CoreState &c = cores[i];
 
@@ -168,6 +170,10 @@ ImbalanceDetector::closeInterval(bool partial)
         if (c.awake)
             stats.activeSamples[i]++;
 
+        // Conta núcleos com instruções executadas neste intervalo ANTES de zerar
+        if (c.instsInInterval > 0)
+            n_ativos++;
+
         // IPC efetivo do intervalo (instruções / ciclos do intervalo)
         ipc[i] = (ciclos > 0) ? (double)c.instsInInterval / ciclos : 0;
 
@@ -180,10 +186,6 @@ ImbalanceDetector::closeInterval(bool partial)
     }
 
     // CV do intervalo (se min_active núcleos têm instruções)
-    unsigned n_ativos = 0;
-    for (unsigned i = 0; i < cores.size(); i++) {
-        if (cores[i].instsInInterval > 0) n_ativos++;
-    }
     if (n_ativos >= minActive) {
         double cv_intervalo = resume(ipc).cv;
         stats.intervalCV.sample(cv_intervalo);
@@ -195,17 +197,17 @@ ImbalanceDetector::closeInterval(bool partial)
     intervalIndex++;
     intervalStart = now;
 
-    // Verifica se todos os contextos estão Halted
-    bool todosHalted = true;
+    // Só reagenda se pelo menos um contexto estiver Active
+    bool algumAtivo = false;
     for (unsigned i = 0; i < cpus.size(); i++) {
         ThreadContext *tc = cpus[i]->getContext(0);
-        if (tc->status() != ThreadContext::Halted) {
-            todosHalted = false;
+        if (tc->status() == ThreadContext::Active) {
+            algumAtivo = true;
             break;
         }
     }
 
-    if (!partial && !todosHalted)
+    if (!partial && algumAtivo)
         schedule(sampleEvent, now + period);
 }
 

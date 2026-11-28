@@ -14,14 +14,13 @@ enum modo { UNIFORME, DESBALANCEADO, CORRIGIDO };
 
 typedef struct {
     int id, P; long N, R; enum modo m;
-    long unidades; /* trabalho atribuído (impresso) */
-    double resultado; /* contribui para a verificação */
-    int sentido_local; /* para barreira ativa */
+    long unidades;
+    double resultado;
+    int sentido_local;
 } arg_t;
 
 static pthread_barrier_t barreira_pthread;
 
-/* Executa c unidades de trabalho "umido" (soma simples) e retorna resultado. */
 static double custo_linha(long i, long c) {
     double acc = 0.0;
     long k;
@@ -55,7 +54,7 @@ static void *trabalhador(void *p) {
             a->unidades += (fim - inicio);
         }
         else if (a->m == CORRIGIDO) {
-            /* Divisao ciclica: thread pega linhas id, id+P, id+2P, ... */
+            /* Divisao ciclica: thread pega linhas id, id+P, id+2P,... */
             for (i = a->id; i < a->N; i += a->P)
                 a->resultado += custo_linha(i, (long)(i + 1));
             a->unidades += (a->N - a->id + a->P - 1) / a->P;
@@ -114,24 +113,11 @@ int main(int argc, char **argv) {
         args[t].sentido_local = 0;
     }
 
-    /* Primeira barreira: sincronizacao antes da regiao de interesse. */
-#ifdef BARREIRA_ATIVA
-    /* na versão ativa cada thread chama dentro de trabalhador; aqui só inicializa */
-#else
-    pthread_barrier_wait(&barreira_pthread);
-#endif
-
 #ifdef USE_M5OPS
     m5_reset_stats(0, 0);
 #endif
 
-#ifdef BARREIRA_ATIVA
-    /* segunda barreira ativa dentro de cada thread apos o reset */
-#else
-    pthread_barrier_wait(&barreira_pthread);
-#endif
-
-    /* Cria P-1 threads; a main é a trabalhadora 0. */
+    /* Cria P-1 threads. A main é a trabalhadora 0. */
     for (t = 1; t < P; t++)
         pthread_create(&threads[t], NULL, trabalhador, &args[t]);
 
@@ -144,7 +130,7 @@ int main(int argc, char **argv) {
     m5_dump_stats(0, 0);
 #endif
 
-    /* Imprime resultado e unidades por thread (para validacao cruzada). */
+    /* Imprime resultado e unidades por thread */
     printf("Resultado triang.c (modo %d, %d threads, N=%ld, R=%ld):\n",
            modo, P, N, R);
     long total_unidades = 0;
